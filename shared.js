@@ -1,6 +1,8 @@
 /* ===== EDIT HERE: everything shared by all story pages ===== */
 window.SITE = {
   hubUrl: "./",   // your dress hub page (change later to the full link)
+  /* SPONSORED SLOT (agency ad): paste the banner image and link. Leave img "" to hide it. */
+  sponsor: {img:"", url:"#", alt:"", label:"Sponsored"},
   /* COMMON ADS: photo (img) + affiliate link (url). First 3 show mid-story, last 3 at the end. */
   ads: [
     {n:"Dress 1", img:"", url:"#"}, {n:"Dress 2", img:"", url:"#"}, {n:"Dress 3", img:"", url:"#"},
@@ -38,7 +40,12 @@ window.SITE = {
     var tag = s.soon ? "div" : "a", href = s.soon ? "" : " href=\""+esc(s.file)+"\"";
     return "<"+tag+" class=\"sc rv\""+href+" style=\"--d:"+(i*140)+"ms\"><div class=\"cv\">"+cover+(s.soon?"<i class=\"soon\">Coming soon</i>":"")+"</div><em>"+esc(s.type)+"</em><b>"+esc(s.title)+"</b><span>"+esc(s.hook)+"</span></"+tag+">";
   }
-  var more = d.getElementById("more");
+  var more = d.getElementById("more"), sp = S.sponsor;
+  if(sp && sp.img && more){
+    var sec = d.createElement("section"); sec.className = "spons rv";
+    sec.innerHTML = "<small>"+esc(sp.label||"Sponsored")+"</small><a href=\""+esc(sp.url)+"\" target=\"_blank\" rel=\"sponsored noopener\"><img src=\""+esc(sp.img)+"\" alt=\""+esc(sp.alt||"Sponsored")+"\" loading=\"lazy\"></a>";
+    more.parentNode.insertBefore(sec, more);
+  }
   if(more){
     var list = S.stories.filter(function(x){return x.id!==cur});
     more.innerHTML = list.length ? "<h2 class=\"rv\">Keep reading</h2><div class=\"shelf\">"+list.map(card).join("")+"</div>" : "";

@@ -59,3 +59,7 @@ footer{max-width:36rem;margin:0 auto;padding:1rem 1.4rem 4rem;color:var(--mute);
 .sc span{font-size:.88rem;color:var(--mute);line-height:1.45}
 .soon{position:absolute;left:.6rem;top:.6rem;background:var(--rose);color:var(--bg);font:500 .68rem/1 "Newsreader",serif;font-style:normal;letter-spacing:.1em;text-transform:uppercase;padding:.35rem .6rem;border-radius:99px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}}
+
+.spons{max-width:36rem;margin:0 auto 2.5rem;padding:0 1.4rem;text-align:center}
+.spons small{display:block;font:500 .68rem/1 "Newsreader",serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-bottom:.6rem}
+.spons img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:.4rem}
