@@ -53,27 +53,51 @@ window.SITE = {
   /* split a long story into short chunks at <hr class="brk"> */
   var art = d.querySelector("article"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(art && art.querySelector("hr.brk")){
-    var chunks = [], box = d.createElement("div"); box.className = "chunk show"; chunks.push(box);
+    var chunks = [], box = d.createElement("div");
+    box.className = "chunk";
+    chunks.push(box);
     Array.prototype.slice.call(art.children).forEach(function(n){
-      if(n.matches("hr.brk")){ n.remove(); box = d.createElement("div"); box.className = "chunk"; chunks.push(box); }
-      else box.appendChild(n);
+      if(n.matches("hr.brk")){
+        n.remove();
+        box = d.createElement("div");
+        box.className = "chunk";
+        chunks.push(box);
+      } else {
+        box.appendChild(n);
+      }
     });
-    chunks.forEach(function(c){ art.appendChild(c); });
+    art.innerHTML = "";
+    chunks.forEach(function(c, idx){
+      if(idx === 0) c.classList.add("show");
+      art.appendChild(c);
+    });
     var late = d.querySelectorAll(".others,.spons");
-    late.forEach(function(x){ x.classList.add("late"); });
-    function addBtn(i){
-      if(i >= chunks.length-1) return;
-      var b = d.createElement("button"); b.type = "button"; b.className = "cont"; b.textContent = "Continue reading";
-      art.insertBefore(b, chunks[i+1]);
-      b.addEventListener("click", function(){
-        var nx = chunks[i+1]; b.remove(); nx.classList.add("show");
-        nx.querySelectorAll("p").forEach(function(p,k){ p.style.setProperty("--d", Math.min(k,8)*90+"ms"); });
-        if(i+1 === chunks.length-1) late.forEach(function(x){ x.classList.add("show"); });
-        else addBtn(i+1);
-        nx.scrollIntoView({behavior: calm ? "auto" : "smooth", block:"start"});
+    late.forEach(function(x){ x.classList.remove("show"); x.classList.add("late"); });
+    var curIdx = 0, btn = null;
+    function showNextBtn(){
+      if(btn){ btn.remove(); btn = null; }
+      if(curIdx >= chunks.length - 1){
+        late.forEach(function(x){ x.classList.add("show"); });
+        return;
+      }
+      btn = d.createElement("button");
+      btn.type = "button";
+      btn.className = "cont";
+      btn.textContent = "Continue reading";
+      btn.addEventListener("click", function(){
+        curIdx++;
+        var nx = chunks[curIdx];
+        nx.classList.add("show");
+        nx.querySelectorAll("p").forEach(function(p, k){
+          p.style.setProperty("--d", Math.min(k, 8) * 90 + "ms");
+          p.classList.add("in");
+        });
+        showNextBtn();
+        nx.scrollIntoView({behavior: calm ? "auto" : "smooth", block: "start"});
       });
+      chunks[curIdx].after(btn);
     }
-    addBtn(0);
+    showNextBtn();
   }
   d.querySelectorAll("article p").forEach(function(p){p.classList.add("rv")});
   var rv = d.querySelectorAll(".rv");
