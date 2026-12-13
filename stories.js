@@ -33,16 +33,6 @@ window.STORIES = [
     ]
   },
   {
-    "id": "local",
-    "title": "The Last Local",
-    "type": "Slow-burn romance",
-    "hook": "A missed train, a stranger and a poem in the rain.",
-    "readTime": "10 minute read",
-    "cover": "",
-    "soon": true,
-    "pages": []
-  },
-  {
     "id": "contract",
     "title": "Midnight Contract",
     "type": "Dark romance",
