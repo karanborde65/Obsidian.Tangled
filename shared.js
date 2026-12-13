@@ -61,16 +61,19 @@ window.SITE = {
     chunks.forEach(function(c){ art.appendChild(c); });
     var late = d.querySelectorAll(".others,.spons");
     late.forEach(function(x){ x.classList.add("late"); });
-    chunks.slice(0,-1).forEach(function(c,i){
+    function addBtn(i){
+      if(i >= chunks.length-1) return;
       var b = d.createElement("button"); b.type = "button"; b.className = "cont"; b.textContent = "Continue reading";
       art.insertBefore(b, chunks[i+1]);
       b.addEventListener("click", function(){
         var nx = chunks[i+1]; b.remove(); nx.classList.add("show");
         nx.querySelectorAll("p").forEach(function(p,k){ p.style.setProperty("--d", Math.min(k,8)*90+"ms"); });
         if(i+1 === chunks.length-1) late.forEach(function(x){ x.classList.add("show"); });
+        else addBtn(i+1);
         nx.scrollIntoView({behavior: calm ? "auto" : "smooth", block:"start"});
       });
-    });
+    }
+    addBtn(0);
   }
   d.querySelectorAll("article p").forEach(function(p){p.classList.add("rv")});
   var rv = d.querySelectorAll(".rv");
