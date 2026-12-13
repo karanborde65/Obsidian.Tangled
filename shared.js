@@ -1,12 +1,14 @@
-/* ===== EDIT HERE: shared affiliate & hub config ===== */
+/* ===== MANAGED BY admin.html (OR EDIT MANUALLY) ===== */
 window.SITE = {
-  hubUrl: "./",   // your dress hub page (change later to the full Obsidian Wardrobe link)
-  /* SPONSORED SLOT (agency ad): paste the banner image and link. Leave img "" to hide it. */
-  sponsor: {img:"", url:"#", alt:"", label:"Sponsored"},
-  /* COMMON ADS: photo (img) + affiliate link (url). First 3 show mid-story, last 3 at the end. */
+  hubUrl: "./",
+  sponsor: { img: "", url: "#", alt: "", label: "Sponsored" },
   ads: [
-    {n:"Dress 1", img:"", url:"#"}, {n:"Dress 2", img:"", url:"#"}, {n:"Dress 3", img:"", url:"#"},
-    {n:"Dress 4", img:"", url:"#"}, {n:"Dress 5", img:"", url:"#"}, {n:"Dress 6", img:"", url:"#"}
+    { n: "Dress 1", img: "", url: "#", active: true, mode: "random", storyId: "", slot: "any" },
+    { n: "Dress 2", img: "", url: "#", active: true, mode: "random", storyId: "", slot: "any" },
+    { n: "Dress 3", img: "", url: "#", active: true, mode: "random", storyId: "", slot: "any" },
+    { n: "Dress 4", img: "", url: "#", active: true, mode: "random", storyId: "", slot: "any" },
+    { n: "Dress 5", img: "", url: "#", active: true, mode: "random", storyId: "", slot: "any" },
+    { n: "Dress 6", img: "", url: "#", active: true, mode: "random", storyId: "", slot: "any" }
   ]
 };
 /* ===== no need to edit below ===== */
@@ -23,13 +25,50 @@ window.SITE = {
     return q || liveStories[0].id;
   }
 
-  function adCard(a,i){
-    var pic = a.img ? "<img src=\""+esc(a.img)+"\" alt=\""+esc(a.n)+"\" loading=\"lazy\">" : "<div class=\"ph\">Add photo</div>";
-    return "<a class=\"card rv\" style=\"--d:"+(i*110)+"ms\" href=\""+esc(a.url)+"\" target=\"_blank\" rel=\"sponsored noopener\">"+pic+"<b>"+esc(a.n)+"</b></a>";
+  function shuffle(arr){
+    var a = arr.slice();
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
   }
 
-  function buildAdSection(slot, title){
-    var items = slot === "mid" ? (S.ads||[]).slice(0,3) : (S.ads||[]).slice(3,6);
+  function pickSlotsForStory(storyId){
+    var all = (S.ads || []).filter(function(a){ return a && a.active !== false; });
+    if(!all.length) return { mid: [], end: [] };
+
+    var locked = all.filter(function(a){ return a.mode === "lock" && a.storyId === storyId; });
+    var pool = shuffle(all.filter(function(a){ return a.mode !== "lock"; }));
+
+    var midLocked = locked.filter(function(a){ return a.slot === "mid"; });
+    var endLocked = locked.filter(function(a){ return a.slot === "end"; });
+    var anyLocked = locked.filter(function(a){ return !a.slot || a.slot === "any"; });
+
+    var mid = midLocked.slice(0, 3);
+    while(mid.length < 3 && anyLocked.length) mid.push(anyLocked.shift());
+
+    var end = endLocked.slice(0, 3);
+    while(end.length < 3 && anyLocked.length) end.push(anyLocked.shift());
+
+    while(mid.length < 3 && pool.length) mid.push(pool.shift());
+    while(end.length < 3 && pool.length) end.push(pool.shift());
+
+    var fallback = shuffle(all.filter(function(a){ return a.mode !== "lock" || a.storyId === storyId; }));
+    while(mid.length < 3 && fallback.length) mid.push(fallback[mid.length % fallback.length]);
+    while(end.length < 3 && fallback.length) end.push(fallback[(end.length + 1) % fallback.length]);
+
+    return { mid: mid.slice(0, 3), end: end.slice(0, 3) };
+  }
+
+  function adCard(a,i){
+    var pic = a.img ? "<img src=\""+esc(a.img)+"\" alt=\""+esc(a.n)+"\" loading=\"lazy\">" : "<div class=\"ph\">Add photo</div>";
+    var url = a.url && a.url !== "#" ? a.url : "#";
+    return "<a class=\"card rv\" style=\"--d:"+(i*110)+"ms\" href=\""+esc(url)+"\" target=\"_blank\" rel=\"sponsored noopener\">"+pic+"<b>"+esc(a.n)+"</b></a>";
+  }
+
+  function buildAdSection(items, title){
+    if(!items || !items.length) return "";
     return "<section class=\"edit\"><h2 class=\"rv\">"+esc(title)+"</h2><div class=\"grid\">"+items.map(adCard).join("")+"</div><p class=\"fine\">Affiliate links. As an Amazon Associate I earn from qualifying purchases.</p></section>";
   }
 
@@ -85,15 +124,16 @@ window.SITE = {
 
     d.querySelectorAll(".hub").forEach(function(a){a.href = S.hubUrl || "./";});
 
+    var slotSet = pickSlotsForStory(me.id);
     var art = d.querySelector("article");
     art.innerHTML = "";
 
     var pages = me.pages.map(function(rawHtml, idx){
       var pg = d.createElement("div");
       pg.className = "page-chunk";
-      var html = rawHtml.replace("{{MID_ADS}}", buildAdSection("mid", me.midTitle || "The edit"));
+      var html = rawHtml.replace("{{MID_ADS}}", buildAdSection(slotSet.mid, me.midTitle || "The edit"));
       if(idx === me.pages.length - 1){
-        html += buildAdSection("end", me.endTitle || "Shop the look");
+        html += buildAdSection(slotSet.end, me.endTitle || "Shop the look");
         html += '<p class="more">Want to see more dresses from the reels? <a class="hub" href="'+esc(S.hubUrl||"./")+'">Visit Obsidian Wardrobe</a>.</p>';
       }
       pg.innerHTML = html;

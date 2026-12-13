@@ -1,4 +1,4 @@
-/* ===== ADD NEW STORIES AT THE TOP OF window.STORIES ===== */
+/* ===== MANAGED BY admin.html (OR EDIT MANUALLY) ===== */
 window.STORIES = [
   {
     id: "dress",
