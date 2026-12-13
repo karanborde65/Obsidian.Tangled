@@ -1,85 +1,106 @@
-/* ===== EDIT HERE: everything shared by all story pages ===== */
+/* ===== EDIT HERE: shared affiliate & hub config ===== */
 window.SITE = {
-  hubUrl: "./",   // your dress hub page (change later to the full link)
-  pagesPerView: 2, // how many <hr class="brk"> sections per page (bigger chunks)
+  hubUrl: "./",   // your dress hub page (change later to the full Obsidian Wardrobe link)
   /* SPONSORED SLOT (agency ad): paste the banner image and link. Leave img "" to hide it. */
   sponsor: {img:"", url:"#", alt:"", label:"Sponsored"},
   /* COMMON ADS: photo (img) + affiliate link (url). First 3 show mid-story, last 3 at the end. */
   ads: [
     {n:"Dress 1", img:"", url:"#"}, {n:"Dress 2", img:"", url:"#"}, {n:"Dress 3", img:"", url:"#"},
     {n:"Dress 4", img:"", url:"#"}, {n:"Dress 5", img:"", url:"#"}, {n:"Dress 6", img:"", url:"#"}
-  ],
-  /* STORIES: add one line per story. cover = image path (or "" for an auto cover). soon:true = not live yet. */
-  stories: [
-    {id:"dress", title:"The Dress She Almost Didn’t Wear", type:"Sensual romance", hook:"She wore black to every wedding for twenty-nine years.", file:"story.html", cover:"covers/dress.jpg"},
-    {id:"local", title:"The Last Local", type:"Slow-burn romance", hook:"A missed train, a stranger and a poem in the rain.", file:"", cover:"", soon:true},
-    {id:"contract", title:"Midnight Contract", type:"Dark romance", hook:"One year. One rule: do not fall in love.", file:"", cover:"", soon:true}
   ]
 };
 /* ===== no need to edit below ===== */
 (function(){
-  var S = window.SITE, d = document, cur = d.body.dataset.story;
+  var S = window.SITE || {}, list = window.STORIES || [], d = document;
   d.documentElement.classList.add("js");
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-  var me = S.stories.filter(function(x){return x.id===cur})[0];
-  if(me){
-    var t = d.querySelector("[data-story-type]"); if(t) t.textContent = me.type;
-    var c = d.querySelector("[data-story-cover]");
-    if(c){ if(me.cover) c.src = me.cover; else c.parentNode.remove(); }
+
+  var liveStories = list.filter(function(x){return !x.soon && x.pages && x.pages.length;});
+  if(!liveStories.length) return;
+
+  function getRequestedId(){
+    var q = new URLSearchParams(location.search).get("s");
+    return q || liveStories[0].id;
   }
-  d.querySelectorAll(".hub").forEach(function(a){a.href = S.hubUrl});
-  function ad(a,i){
+
+  function adCard(a,i){
     var pic = a.img ? "<img src=\""+esc(a.img)+"\" alt=\""+esc(a.n)+"\" loading=\"lazy\">" : "<div class=\"ph\">Add photo</div>";
     return "<a class=\"card rv\" style=\"--d:"+(i*110)+"ms\" href=\""+esc(a.url)+"\" target=\"_blank\" rel=\"sponsored noopener\">"+pic+"<b>"+esc(a.n)+"</b></a>";
   }
-  d.querySelectorAll("[data-ads]").forEach(function(sec){
-    var items = sec.dataset.ads==="mid" ? S.ads.slice(0,3) : S.ads.slice(3,6);
-    sec.innerHTML = "<h2 class=\"rv\">"+esc(sec.dataset.title)+"</h2><div class=\"grid\">"+items.map(ad).join("")+"</div><p class=\"fine\">Affiliate links. As an Amazon Associate I earn from qualifying purchases.</p>";
-  });
-  function card(s,i){
-    var cover = s.cover ? "<img src=\""+esc(s.cover)+"\" alt=\"\" loading=\"lazy\">" : "<div class=\"fallback\">"+esc(s.title)+"</div>";
-    var tag = s.soon ? "div" : "a", href = s.soon ? "" : " href=\""+esc(s.file)+"\"";
-    return "<"+tag+" class=\"sc rv\""+href+" style=\"--d:"+(i*140)+"ms\"><div class=\"cv\">"+cover+(s.soon?"<i class=\"soon\">Coming soon</i>":"")+"</div><em>"+esc(s.type)+"</em><b>"+esc(s.title)+"</b><span>"+esc(s.hook)+"</span></"+tag+">";
+
+  function buildAdSection(slot, title){
+    var items = slot === "mid" ? (S.ads||[]).slice(0,3) : (S.ads||[]).slice(3,6);
+    return "<section class=\"edit\"><h2 class=\"rv\">"+esc(title)+"</h2><div class=\"grid\">"+items.map(adCard).join("")+"</div><p class=\"fine\">Affiliate links. As an Amazon Associate I earn from qualifying purchases.</p></section>";
   }
-  var more = d.getElementById("more"), sp = S.sponsor;
+
+  var io = null;
+  if(window.IntersectionObserver && !matchMedia("(prefers-reduced-motion: reduce)").matches){
+    io = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    },{threshold:.12,rootMargin:"0px 0px -6% 0px"});
+  }
+  function bindReveals(root){
+    root.querySelectorAll(".rv").forEach(function(el){
+      if(io) io.observe(el);
+      else el.classList.add("in");
+    });
+  }
+
+  var sp = S.sponsor, more = d.getElementById("more");
   if(sp && sp.img && more){
-    var sec = d.createElement("section"); sec.className = "spons rv";
+    var sec = d.createElement("section");
+    sec.className = "spons rv late";
     sec.innerHTML = "<small>"+esc(sp.label||"Sponsored")+"</small><a href=\""+esc(sp.url)+"\" target=\"_blank\" rel=\"sponsored noopener\"><img src=\""+esc(sp.img)+"\" alt=\""+esc(sp.alt||"Sponsored")+"\" loading=\"lazy\"></a>";
     more.parentNode.insertBefore(sec, more);
   }
-  if(more){
-    var list = S.stories.filter(function(x){return x.id!==cur});
-    more.innerHTML = list.length ? "<h2 class=\"rv\">Keep reading</h2><div class=\"shelf\">"+list.map(card).join("")+"</div>" : "";
-  }
 
-  /* group <hr class="brk"> sections into larger pages with 1, 2... + Next page */
-  var art = d.querySelector("article"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var perPage = Math.max(1, parseInt(S.pagesPerView, 10) || 2);
-  if(art && art.querySelector("hr.brk")){
-    var rawSections = [], curSec = d.createElement("div");
-    rawSections.push(curSec);
-    Array.prototype.slice.call(art.children).forEach(function(n){
-      if(n.matches("hr.brk")){
-        n.remove();
-        curSec = d.createElement("div");
-        rawSections.push(curSec);
-      } else {
-        curSec.appendChild(n);
-      }
-    });
+  var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    var pages = [];
-    for(var s = 0; s < rawSections.length; s += perPage){
-      var pg = d.createElement("div");
-      pg.className = "page-chunk";
-      rawSections.slice(s, s + perPage).forEach(function(secEl){
-        while(secEl.firstChild) pg.appendChild(secEl.firstChild);
-      });
-      pages.push(pg);
+  function loadStory(storyId, pushUrl, scrollToHero){
+    var me = liveStories.filter(function(x){return x.id===storyId;})[0] || liveStories[0];
+    d.body.dataset.story = me.id;
+    d.title = me.title + " · Obsidian Tangled";
+    var desc = d.querySelector('meta[name="description"]');
+    if(desc) desc.setAttribute("content", me.hook);
+
+    if(pushUrl && history.replaceState){
+      var u = new URL(location.href);
+      if(me.id === liveStories[0].id) u.searchParams.delete("s");
+      else u.searchParams.set("s", me.id);
+      history.replaceState(null, "", u.toString());
     }
 
+    var t = d.querySelector("[data-story-type]"); if(t) t.textContent = me.type;
+    var h1 = d.querySelector("[data-story-title]"); if(h1) h1.textContent = me.title;
+    var hk = d.querySelector("[data-story-hook]"); if(hk) hk.textContent = me.hook;
+    var rt = d.querySelector("[data-story-time]"); if(rt) rt.textContent = me.readTime || "10 minute read";
+
+    var fig = d.querySelector(".cover"), c = d.querySelector("[data-story-cover]");
+    if(fig && c){
+      if(me.cover){ c.src = me.cover; fig.style.display = ""; }
+      else { fig.style.display = "none"; }
+    }
+
+    d.querySelectorAll(".hub").forEach(function(a){a.href = S.hubUrl || "./";});
+
+    var art = d.querySelector("article");
     art.innerHTML = "";
-    pages.forEach(function(pg){ art.appendChild(pg); });
+
+    var pages = me.pages.map(function(rawHtml, idx){
+      var pg = d.createElement("div");
+      pg.className = "page-chunk";
+      var html = rawHtml.replace("{{MID_ADS}}", buildAdSection("mid", me.midTitle || "The edit"));
+      if(idx === me.pages.length - 1){
+        html += buildAdSection("end", me.endTitle || "Shop the look");
+        html += '<p class="more">Want to see more dresses from the reels? <a class="hub" href="'+esc(S.hubUrl||"./")+'">Visit Obsidian Wardrobe</a>.</p>';
+      }
+      pg.innerHTML = html;
+      pg.querySelectorAll("p").forEach(function(p){p.classList.add("rv");});
+      art.appendChild(pg);
+      return pg;
+    });
 
     var late = d.querySelectorAll(".others,.spons");
     late.forEach(function(x){ x.classList.remove("show"); x.classList.add("late"); });
@@ -89,9 +110,8 @@ window.SITE = {
     pager.setAttribute("aria-label", "Story pages");
     art.appendChild(pager);
 
-    var activePage = 0;
     function renderPage(idx, scrollTop){
-      activePage = Math.max(0, Math.min(pages.length - 1, idx));
+      var activePage = Math.max(0, Math.min(pages.length - 1, idx));
       pages.forEach(function(pg, i){
         pg.classList.toggle("active", i === activePage);
         if(i === activePage){
@@ -131,14 +151,35 @@ window.SITE = {
       }
     }
     renderPage(0, false);
+
+    if(more){
+      var others = list.filter(function(x){return x.id !== me.id;});
+      if(others.length){
+        more.innerHTML = '<h2 class="rv">Keep reading</h2><div class="shelf">' + others.map(function(s, i){
+          var cover = s.cover ? '<img src="'+esc(s.cover)+'" alt="" loading="lazy">' : '<div class="fallback">'+esc(s.title)+'</div>';
+          var tag = s.soon ? 'div' : 'a';
+          var href = s.soon ? '' : ' href="?s='+encodeURIComponent(s.id)+'" data-switch="'+esc(s.id)+'"';
+          return '<'+tag+' class="sc rv"'+href+' style="--d:'+(i*140)+'ms"><div class="cv">'+cover+(s.soon?'<i class="soon">Coming soon</i>':'')+'</div><em>'+esc(s.type)+'</em><b>'+esc(s.title)+'</b><span>'+esc(s.hook)+'</span></'+tag+'>';
+        }).join("") + '</div>';
+        more.querySelectorAll("[data-switch]").forEach(function(link){
+          link.addEventListener("click", function(ev){
+            ev.preventDefault();
+            loadStory(link.getAttribute("data-switch"), true, true);
+          });
+        });
+      } else {
+        more.innerHTML = "";
+      }
+    }
+
+    bindReveals(d);
+    if(scrollToHero){
+      window.scrollTo({top: 0, behavior: calm ? "auto" : "smooth"});
+    }
   }
 
-  d.querySelectorAll("article p").forEach(function(p){p.classList.add("rv")});
-  var rv = d.querySelectorAll(".rv");
-  if(window.IntersectionObserver && !matchMedia("(prefers-reduced-motion: reduce)").matches){
-    var io = new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.12,rootMargin:"0px 0px -6% 0px"});
-    rv.forEach(function(x){io.observe(x)});
-  } else rv.forEach(function(x){x.classList.add("in")});
+  loadStory(getRequestedId(), false, false);
+
   var bar = d.getElementById("bar");
   addEventListener("scroll", function(){
     var h = d.documentElement;

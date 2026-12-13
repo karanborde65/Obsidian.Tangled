@@ -64,7 +64,6 @@ footer{max-width:36rem;margin:0 auto;padding:1rem 1.4rem 4rem;color:var(--mute);
 .spons small{display:block;font:500 .68rem/1 "Newsreader",serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-bottom:.6rem}
 .spons img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:.4rem}
 
-hr.brk{display:none}
 .page-chunk{display:none}.page-chunk.active{display:block}
 .late{display:none}.late.show{display:block}
 .pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem;margin:2.4rem 0 .8rem}
